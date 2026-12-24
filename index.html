@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f3ee">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mahjong Pinoy">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<title>Mahjong Pinoy</title>
+<style>
+  :root {
+    color-scheme: light;
+    font: 17px -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
+    color: #1c2a42;
+    --blue: #174d9c;
+    --sheet: #fffef9;
+    --page: #f4f3ee;
+    --line: #d1d5d9;
+    --gutter: clamp(10px, 3vw, 18px);
+    --slot: clamp(116px, 30vw, 154px);
+    --columns: 4;
+    -webkit-text-size-adjust: 100%;
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, p { margin: 0 }
+  body { background: var(--page); overscroll-behavior: none }
+  button, input { font: inherit; color: inherit; min-width: 0 }
+  button {
+    color: var(--blue); background: none; border: 0; border-radius: 9px;
+    padding: 0; min-width: 44px; min-height: 44px; cursor: pointer;
+    display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+    font-weight: 550; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+  }
+  button:disabled { opacity: .4; cursor: default }
+  button:active:not(:disabled) { opacity: .62 }
+  :focus-visible { outline: 3px solid #5586d6; outline-offset: -3px }
+  svg { display: block; flex-shrink: 0; width: 1.15em; height: 1.15em }
+  .defs { position: absolute; width: 0; height: 0; overflow: hidden }
+  .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  [hidden] { display: none !important }
+  main {
+    width: min(100%, 760px); height: 100vh; height: 100dvh; margin: auto;
+    padding: env(safe-area-inset-top) max(var(--gutter), env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+    display: flex; flex-direction: column;
+  }
+  header, nav, .actions-heading {
+    display: flex; justify-content: space-between; align-items: center; flex: none;
+  }
+  header { min-height: clamp(52px, 8vh, 72px); padding: 0 4px }
+  h1 {
+    display: flex; gap: 9px; align-items: center; font-size: clamp(20px, 5.8vw, 26px);
+    font-weight: 730; letter-spacing: -.036em;
+  }
+  h1 svg { height: 1.38em; width: 1.08em; transform: rotate(-9deg) }
+  header button { font-size: 16px }
+  #paper {
+    min-height: 0; flex: 1 1 auto; background: var(--sheet); border-radius: 4px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 1px 2px #2429181f, 0 5px 14px #2429180c, 0 0 0 1px #38413316;
+  }
+  .row {
+    display: grid; position: relative;
+    grid-template-columns: var(--slot) repeat(var(--columns), minmax(0,1fr));
+  }
+  #head { flex: none; min-height: 37px; border-bottom: 1.4px solid #72829a }
+  #head > div {
+    display: flex; justify-content: center; align-items: center; color: #4e5d75;
+    font-size: 13px; font-weight: 600; letter-spacing: -.015em; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  #head > div:first-child { padding-left: 12px; justify-content: start; font-size: 14px }
+  #head > div + div { border-left: 1px solid #b3bcc9 }
+  #head .current { color: white; background: var(--blue); border-color: var(--blue) }
+  #rows {
+    min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; scrollbar-width: thin;
+  }
+  #rows .row { flex: 1 0 auto; min-height: calc(var(--lines) * 15px + 10px) }
+  #rows .row + .row { border-top: 1.3px solid #72829a }
+  #rows .selected { background: #d9e9ff }
+  .pick {
+    position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
+    border-radius: 0;
+  }
+  .selected .pick { box-shadow: inset 0 0 0 2px var(--blue) }
+  .pick:active { background: #174d9c19 }
+  .player {
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 2px 0 10px 9px; color: #192d4c; min-width: 0;
+  }
+  .player-label {
+    display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center;
+    font-size: clamp(16px, 4.4vw, 19px); font-weight: 650; line-height: 1.16; letter-spacing: -.022em;
+  }
+  .player-label .name { overflow-wrap: anywhere; white-space: pre-line }
+  .edit { position: relative; z-index: 2; color: #455f84 }
+  .edit svg { width: 16px; height: 16px }
+  .highs {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 16px;
+    font-weight: 650; font-variant-numeric: tabular-nums; color: #805408;
+  }
+  .highs svg { width: 19px; height: 19px; color: #ac750f }
+  .highs.zero, .highs.zero svg { color: #727c8a }
+  .cell { position: relative; min-width: 0 }
+  .cell.current { background: #346bca0b }
+  .ink {
+    position: absolute; width: 100%; height: 100%; inset: 0;
+    pointer-events: none; user-select: none; overflow: hidden;
+  }
+  nav { min-height: 48px; padding: 0 3px; font-size: 15px }
+  nav button { font-size: 15px; gap: 3px }
+  nav svg { width: 15px; height: 17px }
+  #back, #forward { flex: 1 }
+  #back { justify-content: flex-start }
+  #forward { justify-content: flex-end }
+  #range { font-size: 14px; color: #526077; font-variant-numeric: tabular-nums }
+  .controls { flex: none; border-top: 1px solid var(--line) }
+  .actions-heading { min-height: 51px; padding: 0 4px }
+  h2 { font-size: 21px; letter-spacing: -.025em; font-weight: 690 }
+  .actions-heading h2 { display: flex; align-items: baseline; gap: 9px; min-width: 0; margin-right: 6px }
+  #next, #undo { flex-shrink: 0 }
+  #selection {
+    font-size: 14px; color: #526077; font-weight: 500; letter-spacing: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #selection.ready { color: var(--blue); font-weight: 650; font-size: 16px }
+  #undo { font-size: 16px }
+  .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9px }
+  .actions button {
+    background: var(--blue); color: #fff; font-size: 20px; font-weight: 660;
+    border-radius: 15px; flex-direction: column; gap: 2px;
+    min-height: clamp(58px, 8.2vh, 72px); line-height: 1.15; padding: 8px 0;
+  }
+  .actions small { font-size: 13px; font-weight: 480; color: #e9f0ff }
+  #extra { background: #dce6f7; color: #123e83 }
+  #extra small { color: #234982 }
+  .actions button:disabled, #extra:disabled { background: #e2e5ea; color: #636c7b; opacity: 1 }
+  .actions button:disabled small, #extra:disabled small { color: inherit }
+  #warning { color: #923329; font-size: 14px; padding: 5px 4px 0 }
+  dialog {
+    color: #19263e; background: #fafaf8; padding: 0; border: 0;
+    border-radius: 21px; width: min(calc(100% - 48px), 320px); text-align: center;
+    box-shadow: 0 12px 50px #1c2d4526;
+  }
+  dialog::backdrop { background: #0e192c60 }
+  dialog h2 { font-size: 19px }
+  dialog p { font-size: 15px; line-height: 1.35; margin-top: 7px; color: #4b5768; text-wrap: balance }
+  .dialog-body { padding: 22px 19px 19px }
+  #name-field {
+    width: 100%; min-height: 45px; font-size: 18px; margin-top: 16px;
+    border: 1px solid #adb5be; border-radius: 9px; background: #fff; padding: 6px 10px;
+    caret-color: var(--blue);
+  }
+  .response { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line) }
+  .response button { min-height: 50px; border-radius: 0; padding: 10px 6px }
+  .response button + button { border-left: 1px solid var(--line) }
+  .strong { font-weight: 650 }
+  #reset { color: #ba272d }
+  @media (max-height: 700px) {
+    header, .actions-heading, nav { min-height: 44px }
+    #head { min-height: 32px }
+    .actions button { min-height: 54px; font-size: 18px; padding: 6px 0 }
+    #rows .row { min-height: calc(var(--lines) * 14px + 8px) }
+  }
+  @media (max-width: 355px) {
+    #back, #forward { font-size: 14px; gap: 0 }
+    .actions { gap: 6px }
+    .player { padding-left: 8px }
+  }
+</style>
+</head>
+<body>
+<svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="tile" viewBox="0 0 26 33">
+    <rect x="1.4" y="3" width="23" height="29" rx="4.5" fill="#19467d"/>
+    <rect x="1.4" y="1" width="23" height="28" rx="4.5" fill="#fffef9" stroke="#19467d" stroke-width="1.6"/>
+    <g fill="none" stroke="#19467d" stroke-width="1.7">
+      <circle cx="7.5" cy="8" r="2.3"/><circle cx="18.5" cy="8" r="2.3"/>
+      <circle cx="7.5" cy="22" r="2.3"/><circle cx="18.5" cy="22" r="2.3"/>
+      <circle cx="13" cy="15" r="3" stroke="#bc4437"/>
+    </g>
+    <circle cx="13" cy="15" r="1" fill="#bc4437"/>
+  </symbol>
+  <symbol id="pencil" viewBox="0 0 24 24">
+    <path d="m4 15 12-12q1.4-1.4 3 0l2 2q1.4 1.4 0 3L9 20l-6 1ZM14 5l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="crown" viewBox="0 0 24 24" fill="currentColor">
+    <path d="m2 7 5.7 4L12 4l4.3 7L22 7l-2.1 10H4.1Z" stroke="currentColor" stroke-linejoin="round"/>
+    <circle cx="2" cy="6.5" r="1.6"/><circle cx="12" cy="4" r="1.6"/><circle cx="22" cy="6.5" r="1.6"/>
+    <rect x="4.8" y="19" width="14.4" height="2.2" rx="1.1"/>
+  </symbol>
+  <symbol id="undo-mark" viewBox="0 0 24 24">
+    <path d="M8 4 2.8 9.2 8 14.4M3 9.2h12a6 6 0 0 1 0 12h-4" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+  </symbol>
+  <symbol id="left" viewBox="0 0 16 18">
+    <path d="m11 2-7 7 7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/>
+  </symbol>
+</svg>
+<main>
+  <header>
+    <h1><svg aria-hidden="true"><use href="#tile"/></svg>Mahjong Pinoy</h1>
+    <button id="new-game">New Game</button>
+  </header>
+  <section id="paper" role="table" aria-label="Mahjong score sheet">
+    <div id="head" class="row" role="row"></div>
+    <div id="rows" role="rowgroup"></div>
+  </section>
+  <nav aria-label="Game columns">
+    <button id="back"><svg aria-hidden="true"><use href="#left"/></svg>Back</button>
+    <span id="range"></span>
+    <button id="forward">Forward<svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#left"/></svg></button>
+  </nav>
+  <div class="controls">
+    <div class="actions-heading">
+      <h2><span id="next"></span><span id="selection" aria-live="polite"></span></h2>
+      <button id="undo"><svg aria-hidden="true"><use href="#undo-mark"/></svg>Undo</button>
+    </div>
+    <div class="actions">
+      <button id="win" disabled>Win<small>1 point</small></button>
+      <button id="bunot" disabled>Bunot<small>2 points</small></button>
+      <button id="extra" disabled>+1<small id="last">Last round</small></button>
+    </div>
+    <p id="warning" role="alert" hidden>Storage unavailable. Scores will be lost on reload.</p>
+  </div>
+  <div class="hidden" role="status" id="announcement"></div>
+</main>
+<dialog id="rename" aria-labelledby="rename-title">
+  <form id="rename-form">
+    <div class="dialog-body">
+      <h2 id="rename-title">Rename player</h2>
+      <input id="name-field" aria-label="Player name" maxlength="24" enterkeyhint="done" autocomplete="off" autocapitalize="words" required autofocus>
+    </div>
+    <div class="response">
+      <button type="button" id="cancel-edit">Cancel</button>
+      <button id="save" class="strong">Save</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-description">
+  <div class="dialog-body">
+    <h2 id="confirm-title">Start a new game?</h2>
+    <p id="confirm-description">All columns and highs will be cleared. Round 1 starts with the same players. This can’t be undone.</p>
+  </div>
+  <div class="response">
+    <button id="keep" class="strong" autofocus>Cancel</button>
+    <button id="reset">New Game</button>
+  </div>
+</dialog>
+<script id="scoring">
+  'use strict';
+  // The round log is the only score record. A bonus edits its final round,
+  // unless that round reached high and closed its game.
+  function fresh(names = ['Player 1', 'Player 2', 'Player 3', 'Player 4']) {
+    return { names: names.slice(), rounds: [] };
+  }
+  // Keep the scorer visible, but require a fresh tap for every new win.
+  function lastSelection(book) {
+    return { seat: book.rounds.at(-1)?.seat ?? null, ready: false };
+  }
+  function record(book, selection, bunot) {
+    if (!selection.ready) return false;
+    book.rounds.push({seat: selection.seat, bunot, extra: 0});
+    selection.ready = false;
+    return true;
+  }
+  // A game that reached high is closed: nothing more can be added to it.
+  function closed(book, score = tally(book)) {
+    return book.rounds.length > 0 && score.games.at(-1).cells.every(cell => !cell.points);
+  }
+  function canBonus(book, selection, score) {
+    const last = book.rounds.at(-1);
+    return !!last && last.seat === selection.seat && !closed(book, score);
+  }
+  function bonus(book, selection) {
+    if (!canBonus(book, selection)) return false;
+    book.rounds.at(-1).extra++;
+    selection.ready = false;
+    return true;
+  }
+  function undo(book) {
+    const last = book.rounds[book.rounds.length - 1];
+    if (!last) return;
+    if (last.extra) last.extra--;
+    else book.rounds.pop();
+  }
+  function tally(book) {
+    const highs = [0, 0, 0, 0];
+    const games = [];
+    function openGame() {
+      games.push({ high: null, cells: book.names.map(() => ({ points: 0, groups: [] })) });
+    }
+    openGame();
+    book.rounds.forEach(({seat, bunot, extra}, index) => {
+      const game = games[games.length - 1];
+      const cell = game.cells[seat];
+      const points = (bunot ? 2 : 1) + extra;
+      cell.groups.push({number: index + 1, points, bunot});
+      cell.points += points;
+      if (cell.points >= 5) {
+        game.high = seat;
+        highs[seat]++;
+        openGame();
+      }
+    });
+    return {games, highs, next: book.rounds.length + 1};
+  }
+  function pageStart(count, capacity, target) {
+    return Math.max(0, Math.min(target, count - capacity));
+  }
+</script>
+<script>
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const key = `mahjong-pinoy:v1:${new URL('./', location.href).pathname}`;
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (Array.isArray(saved?.names) && saved.names.length === 4 &&
+          saved.names.every(name => typeof name === 'string' && name.trim()) &&
+          Array.isArray(saved.rounds) && saved.rounds.every(r =>
+            Number.isInteger(r.seat) && r.seat >= 0 && r.seat < 4 &&
+            typeof r.bunot === 'boolean' && Number.isInteger(r.extra) && r.extra >= 0 && r.extra <= 4)) return saved;
+    } catch { $('warning').hidden = false }
+    return fresh();
+  }
+  let book = load();
+  let score = tally(book);
+  let selection = lastSelection(book);
+  let columns = 4, first = 0;
+  const seatRows = [];
+  function persist() {
+    try {
+      localStorage.setItem(key, JSON.stringify(book));
+      $('warning').hidden = true;
+    } catch { $('warning').hidden = false }
+  }
+
+  // Single-stroke numerals keep the handwritten marks consistent offline.
+  // Each path fits roughly in an 8 by 14 pen box.
+  const digits = [
+    'M5 1C2 -1 -.4 6 .7 11S7 14 8 7Q9 0 4 1',
+    'M1 4L4.8 .5Q4 6 4.5 14',
+    'M.4 4C2 -2 9 .1 7.5 4.7Q7 7 0 13.2L8 13',
+    'M.5 2Q9 -2 7 3.3L3.3 6.5C11 5 8 16 .2 13',
+    'M6.1 .5L.4 8.5L8.8 8M6 3.5L5.7 14',
+    'M8 1L1.4 1.4L.7 7C9 2 11 15 1 13',
+    'M7 .3C.5 4 -2.4 15 4.5 13.5C10 12 8 4 1.2 8',
+    'M0 1.4L8 .6Q4 7.2 2.2 14',
+    'M4.2 6.5C-3 2 5 -1.5 7 2S-1 9 .8 12Q4 16 7 12.1Q10 9 4.2 6.5',
+    'M7 6C-1 12 -2 .1 4.8 .7Q10 1 3 14'
+  ];
+  function numeral(number, x, y, scale, seed) {
+    const text = String(number);
+    const tilt = 4 * Math.sin(seed * 7.1);
+    const dx = 1.2 * Math.cos(seed * 2.65);
+    const paths = [...text].map((n,i) => `<path transform="translate(${i * 10} 0)" d="${digits[n]}"/>`).join('');
+    return `<g transform="translate(${x+dx} ${y}) rotate(${tilt}) scale(${scale}) skewX(-5) translate(${1.6 - text.length * 5} -7)" stroke-width="1.65">${paths}</g>`;
+  }
+  // A loose loop with a short overlap at the top, like a ballpoint pen.
+  function oval(x, y, rx, ry, high, seed) {
+    const slant = (high ? .035 : .07) * Math.sin(seed * 5);
+    return `<path transform="translate(${x} ${y}) skewX(${slant * 57}) scale(${rx} ${ry})"
+      d="M.22 -.98 C-.55 -1.12 -1.04 -.6 -.98 .06 S-.63 1.05 .08 .99
+         C.78 .97 1.04 .48 .98 -.16 S.46 -1.07 -.04 -1"
+      stroke="${high ? '#194d99' : '#28354b'}" stroke-width="${high ? 2.1 : 1.45}"
+      vector-effect="non-scaling-stroke"/>`;
+  }
+  function marks(cell, high, completed, x, width, h, step, seat) {
+    if (!cell.points) {
+      return completed ? `<path d="M${x-width*.18} ${h*.58}q${width*.22} -6 ${width*.35} -15" stroke-width="1.5"/>` : '';
+    }
+    let content = '', line = 0;
+    if (high) content += oval(x, h/2, width*.422, h/2-3, true, seat+cell.points);
+    for (const group of cell.groups) {
+      const n = String(group.number).length;
+      const scale = Math.min(step*.047, (width*.55-5)/(n*10));
+      const top = 5 + line*step;
+      for (let point=0; point<group.points; point++) {
+        content += numeral(group.number, x, top+(point+.5)*step, scale, group.number*3+point);
+      }
+      if (group.bunot) {
+        const height = group.points*step;
+        content += oval(x, top+height/2, Math.min(width*.32, n*5*scale+6.5), height/2-.1, false, group.number);
+      }
+      line += group.points;
+    }
+    return content;
+  }
+  function paint() {
+    for (const [seat, row] of seatRows.entries()) {
+      const svg = row.querySelector('.ink');
+      const {width, height: h} = svg.getBoundingClientRect();
+      if (!width || !h) continue;
+      const slot = row.querySelector('.player').getBoundingClientRect().width;
+      const w = (width - slot) / columns;
+      const lines = Math.max(Number(row.dataset.lines), Math.round((h-10)/24));
+      const step = (h-10) / lines;
+      let art = '';
+      for (let i=1; i<=lines; i++) {
+        art += `<path d="M0 ${4+i*step}h${width}" stroke="#bbcce1" stroke-width=".8" opacity=".72"/>`;
+      }
+      for (let i=0; i<columns; i++) {
+        const x = slot + i*w;
+        const wobble = .9 * Math.sin(i+seat*5);
+        art += `<path d="M${x} 0q${wobble} ${h*.53} 0 ${h}" stroke="${i ? '#8997a9' : '#526780'}" stroke-width="${i ? 1 : 1.35}"/>`;
+        const game = score.games[first+i];
+        if (game) art += marks(game.cells[seat], game.high === seat, game.high !== null, x+w/2, w, h, step, seat);
+      }
+      svg.setAttribute('viewBox', `0 0 ${width} ${h}`);
+      svg.innerHTML = `<g fill="none" stroke="#202f46" stroke-linejoin="round" stroke-linecap="round">${art}</g>`;
+    }
+  }
+
+  function buildRows() {
+    book.names.forEach((_, seat) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.setAttribute('role','row');
+      row.innerHTML = `
+        <div class="player" role="rowheader">
+          <button class="pick"></button>
+          <div class="player-label">
+            <span class="name"></span>
+            <button class="edit"><svg aria-hidden="true"><use href="#pencil"/></svg></button>
+          </div>
+          <span class="highs"><svg aria-hidden="true"><use href="#crown"/></svg><span></span></span>
+        </div>
+        <svg class="ink" aria-hidden="true"></svg>`;
+      row.querySelector('.pick').onclick = () => {
+        selection = {seat, ready: true};
+        renderSelection();
+      };
+      row.querySelector('.edit').onclick = () => rename(seat);
+      seatRows.push(row);
+      $('rows').append(row);
+    });
+  }
+  function renderSelection() {
+    seatRows.forEach((row, seat) => {
+      const selected = seat === selection.seat;
+      row.classList.toggle('selected', selected);
+      row.querySelector('.pick').setAttribute('aria-pressed', String(selected));
+    });
+    $('selection').classList.toggle('ready', selection.ready);
+    $('selection').textContent = selection.ready ? book.names[selection.seat] : 'Tap a row to score';
+    $('win').disabled = $('bunot').disabled = !selection.ready;
+    $('extra').disabled = !canBonus(book, selection, score);
+  }
+  function render() {
+    const {games, next, highs} = score;
+    const last = games.length-1;
+    first = pageStart(games.length, columns, first);
+    $('paper').style.setProperty('--columns', columns);
+    $('head').innerHTML = '<div role="columnheader">Players</div>';
+    for (let i=first; i<first+columns; i++) {
+      const title = document.createElement('div');
+      title.setAttribute('role','columnheader');
+      if (i<=last) title.textContent = i<99 ? `Game ${i+1}` : `#${i+1}`;
+      if (i===last) title.className = 'current';
+      $('head').append(title);
+    }
+    seatRows.forEach((row, seat) => {
+      const name = book.names[seat];
+      row.querySelector('.name').textContent = name.replace(/\/\s*/g, '/\n');
+      row.querySelector('.pick').setAttribute('aria-label', `Select ${name}, ${highs[seat]} highs`);
+      row.querySelector('.edit').setAttribute('aria-label', `Rename ${name}`);
+      row.querySelector('.highs').classList.toggle('zero', !highs[seat]);
+      row.querySelector('.highs span').textContent = highs[seat];
+      row.querySelectorAll('.cell').forEach(cell => cell.remove());
+      let lines = 6;
+      for (let i=first; i<first+columns; i++) {
+        const game = games[i];
+        const cell = document.createElement('div');
+        cell.className = i===last ? 'cell current' : 'cell';
+        cell.setAttribute('role','cell');
+        if (game) {
+          const {points, groups} = game.cells[seat];
+          lines = Math.max(lines, points);
+          const rounds = groups.map(g => `round ${g.number}${g.bunot ? ' Bunot' : ''}, ${g.points} points`);
+          cell.setAttribute('aria-label', `${name}, game ${i+1}, ${points} points${game.high===seat ? ', high' : ''}. ${rounds.join('; ')}`);
+        }
+        row.insertBefore(cell, row.querySelector('.ink'));
+      }
+      row.dataset.lines = lines;
+      row.style.setProperty('--lines', lines);
+    });
+    $('back').disabled = first === 0;
+    $('forward').disabled = first+columns >= games.length;
+    $('range').textContent = games.length===1 ? 'Game 1' : `Games ${first+1}–${Math.min(first+columns,games.length)}`;
+    $('next').textContent = `Round ${next}`;
+    $('undo').disabled = next===1;
+    $('last').textContent = next===1 ? 'Last round' : `Round ${next-1}`;
+    renderSelection();
+    paint();
+  }
+  function update(message, follow = true) {
+    const oldHighs = score.highs;
+    score = tally(book);
+    if (follow) first = pageStart(score.games.length, columns, Infinity);
+    persist();
+    render();
+    const high = score.highs.findIndex((n,i) => n>oldHighs[i]);
+    const note = high >= 0 ? ` ${book.names[high]} reached high.` : '';
+    $('announcement').textContent = `${message}${note} Game ${score.games.length}, round ${score.next}.`;
+  }
+  function resize() {
+    const slot = seatRows[0].querySelector('.player').getBoundingClientRect().width;
+    const capacity = Math.max(1, Math.floor(($('rows').clientWidth-slot)/56));
+    if (capacity === columns) return paint();
+    const following = first+columns >= score.games.length;
+    columns = capacity;
+    if (following) first = pageStart(score.games.length, columns, Infinity);
+    render();
+  }
+  function rename(seat) {
+    const input = $('name-field');
+    input.value = book.names[seat];
+    $('save').disabled = false;
+    input.oninput = () => { $('save').disabled = !input.value.trim() };
+    $('rename-form').onsubmit = event => {
+      event.preventDefault();
+      if (!input.value.trim()) return;
+      book.names[seat] = input.value.trim();
+      $('rename').close();
+      update('Player renamed.', false);
+    };
+    $('rename').showModal();
+    input.focus();
+    input.select();
+  }
+  function award(bunot) {
+    if (!record(book, selection, bunot)) return;
+    update(`${book.names[selection.seat]}, ${bunot ? 'Bunot' : 'win'}.`);
+  }
+  $('win').onclick = () => award(false);
+  $('bunot').onclick = () => award(true);
+  $('cancel-edit').onclick = () => $('rename').close();
+  $('extra').onclick = () => {
+    if (bonus(book, selection)) update(`One point added to round ${book.rounds.length}.`);
+  };
+  $('undo').onclick = () => {
+    undo(book);
+    selection = lastSelection(book);
+    update('Last score undone.');
+  };
+  $('back').onclick = () => { first -= columns; render() };
+  $('forward').onclick = () => { first += columns; render() };
+  $('new-game').onclick = () => $('confirm').showModal();
+  $('keep').onclick = () => $('confirm').close();
+  $('reset').onclick = () => {
+    $('confirm').close();
+    book = fresh(book.names);
+    selection = lastSelection(book);
+    update('New game.');
+  };
+  buildRows();
+  first = pageStart(score.games.length, columns, Infinity);
+  render();
+  resize();
+  const observer = new ResizeObserver(resize);
+  observer.observe($('rows'));
+  seatRows.forEach(row => observer.observe(row));
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('./sw.js', {scope: './', updateViaCache: 'none'})
+      .catch(error => console.warn('Offline installation failed.', error));
+  }
+</script>
+</body>
+</html>
