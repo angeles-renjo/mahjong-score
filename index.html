@@ -371,7 +371,13 @@
   }
   function marks(cell, high, completed, x, width, h, step, seat) {
     if (!cell.points) {
-      return completed ? `<path d="M${x-width*.18} ${h*.58}q${width*.22} -6 ${width*.35} -15" stroke-width="1.5"/>` : '';
+      if (!completed) return '';
+      // Sad face for a player who got nothing in a finished column.
+      const r = Math.min(width*.27, h*.3, 15);
+      return `<g transform="translate(${x} ${h/2}) rotate(${5*Math.sin(seat*3+x)}) scale(${r/15})" stroke-width="1.6">
+        <circle r="15"/>
+        <path d="M-5 -5v1M5 -5v1" stroke-width="3"/>
+        <path d="M-7 8q7 -8 14 0"/></g>`;
     }
     let content = '', line = 0;
     if (high) content += oval(x, h/2, width*.422, h/2-3, true, seat+cell.points);
@@ -497,6 +503,31 @@
     renderSelection();
     paint();
   }
+  // Chime, then say the winner's name. Both must start from a tap on iPhone.
+  let audio;
+  function celebrate(name) {
+    try {
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      [523, 659, 784, 1047].forEach((frequency, i) => {
+        const start = audio.currentTime + i*.11;
+        const tone = audio.createOscillator(), volume = audio.createGain();
+        tone.type = 'triangle';
+        tone.frequency.value = frequency;
+        volume.gain.setValueAtTime(.25, start);
+        volume.gain.exponentialRampToValueAtTime(.001, start+.35);
+        tone.connect(volume).connect(audio.destination);
+        tone.start(start);
+        tone.stop(start+.35);
+      });
+    } catch {
+      // Scoring must work even without sound.
+    }
+    if (window.speechSynthesis) {
+      speechSynthesis.cancel();
+      speechSynthesis.speak(new SpeechSynthesisUtterance(`${name.replace(/\//g, ' and ')}, high!`));
+    }
+  }
   function update(message, follow = true) {
     const oldHighs = score.highs;
     score = tally(book);
@@ -504,6 +535,7 @@
     persist();
     render();
     const high = score.highs.findIndex((n,i) => n>oldHighs[i]);
+    if (high >= 0) celebrate(book.names[high]);
     const note = high >= 0 ? ` ${book.names[high]} reached high.` : '';
     $('announcement').textContent = `${message}${note} High ${score.games.length}, round ${score.next}.`;
   }
