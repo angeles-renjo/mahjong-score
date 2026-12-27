@@ -212,7 +212,7 @@
     <div id="head" class="row" role="row"></div>
     <div id="rows" role="rowgroup"></div>
   </section>
-  <nav aria-label="Game columns">
+  <nav aria-label="High columns">
     <button id="back"><svg aria-hidden="true"><use href="#left"/></svg>Back</button>
     <span id="range"></span>
     <button id="forward">Forward<svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#left"/></svg></button>
@@ -256,7 +256,7 @@
 <script id="scoring">
   'use strict';
   // The round log is the only score record. A bonus edits its final round,
-  // unless that round reached high and closed its game.
+  // even when that round already reached high.
   function fresh(names = ['Player 1', 'Player 2', 'Player 3', 'Player 4']) {
     return { names: names.slice(), rounds: [] };
   }
@@ -270,13 +270,10 @@
     selection.ready = false;
     return true;
   }
-  // A game that reached high is closed: nothing more can be added to it.
-  function closed(book, score = tally(book)) {
-    return book.rounds.length > 0 && score.games.at(-1).cells.every(cell => !cell.points);
-  }
-  function canBonus(book, selection, score) {
+  // The last round can still grow after reaching high, staying in its column.
+  function canBonus(book, selection) {
     const last = book.rounds.at(-1);
-    return !!last && last.seat === selection.seat && !closed(book, score);
+    return !!last && last.seat === selection.seat;
   }
   function bonus(book, selection) {
     if (!canBonus(book, selection)) return false;
@@ -451,7 +448,7 @@
     $('selection').classList.toggle('ready', selection.ready);
     $('selection').textContent = selection.ready ? book.names[selection.seat] : 'Tap a row to score';
     $('win').disabled = $('bunot').disabled = !selection.ready;
-    $('extra').disabled = !canBonus(book, selection, score);
+    $('extra').disabled = !canBonus(book, selection);
   }
   function render() {
     const {games, next, highs} = score;
@@ -462,7 +459,7 @@
     for (let i=first; i<first+columns; i++) {
       const title = document.createElement('div');
       title.setAttribute('role','columnheader');
-      if (i<=last) title.textContent = i<99 ? `Game ${i+1}` : `#${i+1}`;
+      if (i<=last) title.textContent = i<99 ? `High ${i+1}` : `#${i+1}`;
       if (i===last) title.className = 'current';
       $('head').append(title);
     }
@@ -484,7 +481,7 @@
           const {points, groups} = game.cells[seat];
           lines = Math.max(lines, points);
           const rounds = groups.map(g => `round ${g.number}${g.bunot ? ' Bunot' : ''}, ${g.points} points`);
-          cell.setAttribute('aria-label', `${name}, game ${i+1}, ${points} points${game.high===seat ? ', high' : ''}. ${rounds.join('; ')}`);
+          cell.setAttribute('aria-label', `${name}, high ${i+1}, ${points} points${game.high===seat ? ', high' : ''}. ${rounds.join('; ')}`);
         }
         row.insertBefore(cell, row.querySelector('.ink'));
       }
@@ -493,7 +490,7 @@
     });
     $('back').disabled = first === 0;
     $('forward').disabled = first+columns >= games.length;
-    $('range').textContent = games.length===1 ? 'Game 1' : `Games ${first+1}–${Math.min(first+columns,games.length)}`;
+    $('range').textContent = games.length===1 ? 'High 1' : `Highs ${first+1}–${Math.min(first+columns,games.length)}`;
     $('next').textContent = `Round ${next}`;
     $('undo').disabled = next===1;
     $('last').textContent = next===1 ? 'Last round' : `Round ${next-1}`;
@@ -508,7 +505,7 @@
     render();
     const high = score.highs.findIndex((n,i) => n>oldHighs[i]);
     const note = high >= 0 ? ` ${book.names[high]} reached high.` : '';
-    $('announcement').textContent = `${message}${note} Game ${score.games.length}, round ${score.next}.`;
+    $('announcement').textContent = `${message}${note} High ${score.games.length}, round ${score.next}.`;
   }
   function resize() {
     const slot = seatRows[0].querySelector('.player').getBoundingClientRect().width;

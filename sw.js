@@ -3,7 +3,7 @@
 // Multiple GitHub Pages sites can share an origin. Own only this scope's files.
 const scope = self.registration.scope;
 const prefix = `mahjong-pinoy:${scope}:`;
-const cacheName = `${prefix}v1`;
+const cacheName = `${prefix}v2`;
 const files = [
   './index.html',
   './manifest.webmanifest',
