@@ -238,7 +238,7 @@
     <div id="rows" role="rowgroup"></div>
     <div id="draws" class="row" role="row" hidden></div>
   </section>
-  <nav aria-label="High Alai columns">
+  <nav aria-label="Jai Alai columns">
     <button id="back"><svg aria-hidden="true"><use href="#left"/></svg>Back</button>
     <span id="range"></span>
     <button id="forward">Forward<svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#left"/></svg></button>
@@ -276,7 +276,7 @@
 <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-description">
   <div class="dialog-body">
     <h2 id="confirm-title">Start a new game?</h2>
-    <p id="confirm-description">All columns, high alais, bisaklat and draws will be cleared. Round 1 starts with the same players. This can’t be undone.</p>
+    <p id="confirm-description">All columns, jai alais, bisaklat and draws will be cleared. Round 1 starts with the same players. This can’t be undone.</p>
   </div>
   <div class="response">
     <button id="keep" class="strong" autofocus>Cancel</button>
@@ -543,14 +543,14 @@
     for (let i=first; i<first+columns; i++) {
       const title = document.createElement('div');
       title.setAttribute('role','columnheader');
-      if (i<=last) title.innerHTML = `High<br>Alai ${i+1}`;
+      if (i<=last) title.innerHTML = `Jai<br>Alai ${i+1}`;
       if (i===last) title.className = 'current';
       $('head').append(title);
     }
     seatRows.forEach((row, seat) => {
       const name = book.names[seat];
       row.querySelector('.name').textContent = name.replace(/\/\s*/g, '/\n');
-      row.querySelector('.pick').setAttribute('aria-label', `Select ${name}, ${highs[seat]} high alai, ${bisaklats[seat]} bisaklat`);
+      row.querySelector('.pick').setAttribute('aria-label', `Select ${name}, ${highs[seat]} jai alai, ${bisaklats[seat]} bisaklat`);
       row.querySelector('.edit').setAttribute('aria-label', `Rename ${name}`);
       row.querySelector('.highs').classList.toggle('zero', !highs[seat]);
       row.querySelector('.highs span').textContent = highs[seat];
@@ -571,7 +571,7 @@
             rounds.push(`bisaklat in round ${jokers.join(', ')}`);
             cell.innerHTML = `<span class="bisaklat"><svg aria-hidden="true"><use href="#jokers"/></svg>${jokers.join(',')}</span>`;
           }
-          cell.setAttribute('aria-label', `${name}, High Alai ${i+1}, ${points} points${game.high===seat ? ', high alai' : ''}. ${rounds.join('; ')}`);
+          cell.setAttribute('aria-label', `${name}, Jai Alai ${i+1}, ${points} points${game.high===seat ? ', jai alai' : ''}. ${rounds.join('; ')}`);
         }
         row.insertBefore(cell, row.querySelector('.ink'));
       }
@@ -589,14 +589,14 @@
     }
     $('back').disabled = first === 0;
     $('forward').disabled = first+columns >= games.length;
-    $('range').textContent = games.length===1 ? 'High Alai 1' : `High Alai ${first+1}–${Math.min(first+columns,games.length)}`;
+    $('range').textContent = games.length===1 ? 'Jai Alai 1' : `Jai Alai ${first+1}–${Math.min(first+columns,games.length)}`;
     $('next').textContent = `Round ${next}`;
     $('undo').disabled = next===1 && !book.jokers.length;
     $('last').textContent = next===1 ? 'Last round' : `Round ${next-1}`;
     renderSelection();
     paint();
   }
-  // Applause for a high alai. iPhones only allow sound that starts from a tap,
+  // Applause for a jai alai. iPhones only allow sound that starts from a tap,
   // so the audio context is opened here. Scoring must work even without sound.
   let audio, applause, playing;
   const applauseFile = fetch('./applause.mp3')
@@ -626,8 +626,8 @@
     render();
     const high = score.highs.findIndex((n,i) => n>oldHighs[i]);
     if (high >= 0) celebrate();
-    const note = high >= 0 ? ` ${book.names[high]} high alai!` : '';
-    $('announcement').textContent = `${message}${note} High Alai ${score.games.length}, round ${score.next}.`;
+    const note = high >= 0 ? ` ${book.names[high]} jai alai!` : '';
+    $('announcement').textContent = `${message}${note} Jai Alai ${score.games.length}, round ${score.next}.`;
   }
   function resize() {
     const slot = seatRows[0].querySelector('.player').getBoundingClientRect().width;
