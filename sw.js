@@ -3,7 +3,7 @@
 // Multiple GitHub Pages sites can share an origin. Own only this scope's files.
 const scope = self.registration.scope;
 const prefix = `mahjong-pinoy:${scope}:`;
-const cacheName = `${prefix}v4`;
+const cacheName = `${prefix}v5`;
 const files = [
   './index.html',
   './manifest.webmanifest',
@@ -11,7 +11,7 @@ const files = [
   './icon-192.png',
   './icon-512.png',
   './tile.png',
-  './high-alai.mp3'
+  './applause.mp3'
 ].map(file => new URL(file, scope).href);
 
 self.addEventListener('install', event => {
