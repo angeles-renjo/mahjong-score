@@ -58,7 +58,7 @@
     display: flex; gap: 9px; align-items: center; font-size: clamp(20px, 5.8vw, 26px);
     font-weight: 730; letter-spacing: -.036em;
   }
-  h1 svg { height: 1.38em; width: 1.08em; transform: rotate(-9deg) }
+  h1 img { height: 1.55em; width: auto }
   header button { font-size: 16px }
   #paper {
     min-height: 0; flex: 1 1 auto; background: var(--sheet); border-radius: 4px;
@@ -75,6 +75,7 @@
     font-size: 13px; font-weight: 600; letter-spacing: -.015em; white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
+  #head > div + div { font-size: 12px; line-height: 1.15; text-align: center }
   #head > div:first-child { padding-left: 12px; justify-content: start; font-size: 14px }
   #head > div + div { border-left: 1px solid #b3bcc9 }
   #head .current { color: white; background: var(--blue); border-color: var(--blue) }
@@ -108,7 +109,27 @@
   }
   .highs svg { width: 19px; height: 19px; color: #ac750f }
   .highs.zero, .highs.zero svg { color: #727c8a }
+  .tallies { display: flex; align-items: center; gap: 12px }
+  .jokers, .bisaklat {
+    display: inline-flex; align-items: center; color: #a8352a; font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .jokers { gap: 4px; font-size: 16px }
+  .jokers svg { width: 20px; height: 17px }
   .cell { position: relative; min-width: 0 }
+  .bisaklat {
+    position: absolute; inset: auto 0 5px; justify-content: center; gap: 2px;
+    font-size: 12px; line-height: 13px; white-space: nowrap;
+  }
+  .bisaklat svg { width: 14px; height: 12px }
+  #draws { flex: none; min-height: 27px; border-top: 1.4px solid #72829a; color: #4e5d75 }
+  #draws > div {
+    display: flex; justify-content: center; align-items: center; min-width: 0;
+    font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  #draws > div:first-child { padding-left: 9px; justify-content: start; font-size: 14px }
+  #draws > div + div { border-left: 1px solid #b3bcc9 }
   .cell.current { background: #346bca0b }
   .ink {
     position: absolute; width: 100%; height: 100%; inset: 0;
@@ -143,6 +164,13 @@
   #extra small { color: #234982 }
   .actions button:disabled, #extra:disabled { background: #e2e5ea; color: #636c7b; opacity: 1 }
   .actions button:disabled small, #extra:disabled small { color: inherit }
+  .records { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 9px }
+  .records button {
+    background: #fffef9; box-shadow: inset 0 0 0 1px #bbcce1; border-radius: 13px;
+    font-size: 16px; font-weight: 620;
+  }
+  .records small { font-size: 13px; font-weight: 480; color: #526077 }
+  .records svg { color: #b23b30 }
   #warning { color: #923329; font-size: 14px; padding: 5px 4px 0 }
   dialog {
     color: #19263e; background: #fafaf8; padding: 0; border: 0;
@@ -178,15 +206,12 @@
 </head>
 <body>
 <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="tile" viewBox="0 0 26 33">
-    <rect x="1.4" y="3" width="23" height="29" rx="4.5" fill="#19467d"/>
-    <rect x="1.4" y="1" width="23" height="28" rx="4.5" fill="#fffef9" stroke="#19467d" stroke-width="1.6"/>
-    <g fill="none" stroke="#19467d" stroke-width="1.7">
-      <circle cx="7.5" cy="8" r="2.3"/><circle cx="18.5" cy="8" r="2.3"/>
-      <circle cx="7.5" cy="22" r="2.3"/><circle cx="18.5" cy="22" r="2.3"/>
-      <circle cx="13" cy="15" r="3" stroke="#bc4437"/>
+  <symbol id="jokers" viewBox="0 0 24 20">
+    <g fill="#fffef9" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      <rect x="2.6" y="4.5" width="8" height="12" rx="2" transform="rotate(-16 6.6 10.5)"/>
+      <rect x="13.4" y="4.5" width="8" height="12" rx="2" transform="rotate(16 17.4 10.5)"/>
+      <rect x="8" y="2.5" width="8" height="13" rx="2"/>
     </g>
-    <circle cx="13" cy="15" r="1" fill="#bc4437"/>
   </symbol>
   <symbol id="pencil" viewBox="0 0 24 24">
     <path d="m4 15 12-12q1.4-1.4 3 0l2 2q1.4 1.4 0 3L9 20l-6 1ZM14 5l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
@@ -205,14 +230,15 @@
 </svg>
 <main>
   <header>
-    <h1><svg aria-hidden="true"><use href="#tile"/></svg>Mahjong Pinoy</h1>
+    <h1><img src="./tile.png" alt="" width="33" height="40">Mahjong Pinoy</h1>
     <button id="new-game">New Game</button>
   </header>
   <section id="paper" role="table" aria-label="Mahjong score sheet">
     <div id="head" class="row" role="row"></div>
     <div id="rows" role="rowgroup"></div>
+    <div id="draws" class="row" role="row" hidden></div>
   </section>
-  <nav aria-label="High columns">
+  <nav aria-label="High Alai columns">
     <button id="back"><svg aria-hidden="true"><use href="#left"/></svg>Back</button>
     <span id="range"></span>
     <button id="forward">Forward<svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#left"/></svg></button>
@@ -226,6 +252,10 @@
       <button id="win" disabled>Win<small>1 point</small></button>
       <button id="bunot" disabled>Bunot<small>2 points</small></button>
       <button id="extra" disabled>+1<small id="last">Last round</small></button>
+    </div>
+    <div class="records">
+      <button id="bisaklat" disabled><svg aria-hidden="true"><use href="#jokers"/></svg>Bisaklat <small>0 points</small></button>
+      <button id="draw">Draw <small>No winner</small></button>
     </div>
     <p id="warning" role="alert" hidden>Storage unavailable. Scores will be lost on reload.</p>
   </div>
@@ -246,7 +276,7 @@
 <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-description">
   <div class="dialog-body">
     <h2 id="confirm-title">Start a new game?</h2>
-    <p id="confirm-description">All columns and highs will be cleared. Round 1 starts with the same players. This can’t be undone.</p>
+    <p id="confirm-description">All columns, high alais, bisaklat and draws will be cleared. Round 1 starts with the same players. This can’t be undone.</p>
   </div>
   <div class="response">
     <button id="keep" class="strong" autofocus>Cancel</button>
@@ -256,9 +286,11 @@
 <script id="scoring">
   'use strict';
   // The round log is the only score record. A bonus edits its final round,
-  // even when that round already reached high.
+  // even when that round already reached high. A draw is a round with no seat.
+  // book.jokers lists seats dealt 3 jokers (bisaklat) in the round being played;
+  // they move into that round once it ends and never add points.
   function fresh(names = ['Player 1', 'Player 2', 'Player 3', 'Player 4']) {
-    return { names: names.slice(), rounds: [] };
+    return { names: names.slice(), rounds: [], jokers: [] };
   }
   // Keep the scorer visible, but require a fresh tap for every new win.
   function lastSelection(book) {
@@ -266,14 +298,31 @@
   }
   function record(book, selection, bunot) {
     if (!selection.ready) return false;
-    book.rounds.push({seat: selection.seat, bunot, extra: 0});
+    endRound(book, selection.seat, bunot);
     selection.ready = false;
     return true;
   }
-  // The last round can still grow after reaching high, staying in its column.
+  function endRound(book, seat, bunot) {
+    book.rounds.push({seat, bunot, extra: 0, jokers: book.jokers});
+    book.jokers = [];
+  }
+  function draw(book) {
+    endRound(book, null, false);
+  }
+  function canBisaklat(book, selection) {
+    return selection.ready && !book.jokers.includes(selection.seat);
+  }
+  function bisaklat(book, selection) {
+    if (!canBisaklat(book, selection)) return false;
+    book.jokers.push(selection.seat);
+    selection.ready = false;
+    return true;
+  }
+  // The last round can still grow after reaching high, staying in its column,
+  // until a bisaklat starts the next one. That keeps undo in order.
   function canBonus(book, selection) {
     const last = book.rounds.at(-1);
-    return !!last && last.seat === selection.seat;
+    return !!last && last.seat !== null && !book.jokers.length && last.seat === selection.seat;
   }
   function bonus(book, selection) {
     if (!canBonus(book, selection)) return false;
@@ -282,20 +331,36 @@
     return true;
   }
   function undo(book) {
-    const last = book.rounds[book.rounds.length - 1];
+    if (book.jokers.length) {
+      book.jokers.pop();
+      return;
+    }
+    const last = book.rounds.at(-1);
     if (!last) return;
     if (last.extra) last.extra--;
-    else book.rounds.pop();
+    else book.jokers = book.rounds.pop().jokers;
   }
   function tally(book) {
     const highs = [0, 0, 0, 0];
+    const bisaklats = [0, 0, 0, 0];
     const games = [];
     function openGame() {
-      games.push({ high: null, cells: book.names.map(() => ({ points: 0, groups: [] })) });
+      games.push({ high: null, draws: [], cells: book.names.map(() => ({ points: 0, groups: [], jokers: [] })) });
+    }
+    function noteJokers(seats, number) {
+      for (const seat of seats) {
+        games.at(-1).cells[seat].jokers.push(number);
+        bisaklats[seat]++;
+      }
     }
     openGame();
-    book.rounds.forEach(({seat, bunot, extra}, index) => {
+    book.rounds.forEach(({seat, bunot, extra, jokers}, index) => {
       const game = games[games.length - 1];
+      noteJokers(jokers, index + 1);
+      if (seat === null) {
+        game.draws.push(index + 1);
+        return;
+      }
       const cell = game.cells[seat];
       const points = (bunot ? 2 : 1) + extra;
       cell.groups.push({number: index + 1, points, bunot});
@@ -306,7 +371,9 @@
         openGame();
       }
     });
-    return {games, highs, next: book.rounds.length + 1};
+    const next = book.rounds.length + 1;
+    noteJokers(book.jokers, next);
+    return {games, highs, bisaklats, next};
   }
   function pageStart(count, capacity, target) {
     return Math.max(0, Math.min(target, count - capacity));
@@ -319,11 +386,18 @@
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(key));
+      const isSeat = n => Number.isInteger(n) && n >= 0 && n < 4;
+      const isSeats = list => Array.isArray(list) && list.every(isSeat);
       if (Array.isArray(saved?.names) && saved.names.length === 4 &&
           saved.names.every(name => typeof name === 'string' && name.trim()) &&
-          Array.isArray(saved.rounds) && saved.rounds.every(r =>
-            Number.isInteger(r.seat) && r.seat >= 0 && r.seat < 4 &&
-            typeof r.bunot === 'boolean' && Number.isInteger(r.extra) && r.extra >= 0 && r.extra <= 4)) return saved;
+          Array.isArray(saved.rounds)) {
+        // Games saved before bisaklat existed have no jokers lists.
+        saved.jokers ??= [];
+        for (const round of saved.rounds) round.jokers ??= [];
+        if (isSeats(saved.jokers) && saved.rounds.every(r =>
+            (r.seat === null || isSeat(r.seat)) && isSeats(r.jokers) &&
+            typeof r.bunot === 'boolean' && Number.isInteger(r.extra) && r.extra >= 0)) return saved;
+      }
     } catch { $('warning').hidden = false }
     return fresh();
   }
@@ -433,7 +507,10 @@
             <span class="name"></span>
             <button class="edit"><svg aria-hidden="true"><use href="#pencil"/></svg></button>
           </div>
-          <span class="highs"><svg aria-hidden="true"><use href="#crown"/></svg><span></span></span>
+          <div class="tallies">
+            <span class="highs"><svg aria-hidden="true"><use href="#crown"/></svg><span></span></span>
+            <span class="jokers" hidden><svg aria-hidden="true"><use href="#jokers"/></svg><span></span></span>
+          </div>
         </div>
         <svg class="ink" aria-hidden="true"></svg>`;
       row.querySelector('.pick').onclick = () => {
@@ -455,9 +532,10 @@
     $('selection').textContent = selection.ready ? book.names[selection.seat] : 'Tap a row to score';
     $('win').disabled = $('bunot').disabled = !selection.ready;
     $('extra').disabled = !canBonus(book, selection);
+    $('bisaklat').disabled = !canBisaklat(book, selection);
   }
   function render() {
-    const {games, next, highs} = score;
+    const {games, next, highs, bisaklats} = score;
     const last = games.length-1;
     first = pageStart(games.length, columns, first);
     $('paper').style.setProperty('--columns', columns);
@@ -465,17 +543,19 @@
     for (let i=first; i<first+columns; i++) {
       const title = document.createElement('div');
       title.setAttribute('role','columnheader');
-      if (i<=last) title.textContent = i<99 ? `High ${i+1}` : `#${i+1}`;
+      if (i<=last) title.innerHTML = `High<br>Alai ${i+1}`;
       if (i===last) title.className = 'current';
       $('head').append(title);
     }
     seatRows.forEach((row, seat) => {
       const name = book.names[seat];
       row.querySelector('.name').textContent = name.replace(/\/\s*/g, '/\n');
-      row.querySelector('.pick').setAttribute('aria-label', `Select ${name}, ${highs[seat]} highs`);
+      row.querySelector('.pick').setAttribute('aria-label', `Select ${name}, ${highs[seat]} high alai, ${bisaklats[seat]} bisaklat`);
       row.querySelector('.edit').setAttribute('aria-label', `Rename ${name}`);
       row.querySelector('.highs').classList.toggle('zero', !highs[seat]);
       row.querySelector('.highs span').textContent = highs[seat];
+      row.querySelector('.jokers').hidden = !bisaklats[seat];
+      row.querySelector('.jokers span').textContent = bisaklats[seat];
       row.querySelectorAll('.cell').forEach(cell => cell.remove());
       let lines = 6;
       for (let i=first; i<first+columns; i++) {
@@ -484,28 +564,45 @@
         cell.className = i===last ? 'cell current' : 'cell';
         cell.setAttribute('role','cell');
         if (game) {
-          const {points, groups} = game.cells[seat];
-          lines = Math.max(lines, points);
+          const {points, groups, jokers} = game.cells[seat];
+          lines = Math.max(lines, points + (jokers.length ? 1 : 0));
           const rounds = groups.map(g => `round ${g.number}${g.bunot ? ' Bunot' : ''}, ${g.points} points`);
-          cell.setAttribute('aria-label', `${name}, high ${i+1}, ${points} points${game.high===seat ? ', high' : ''}. ${rounds.join('; ')}`);
+          if (jokers.length) {
+            rounds.push(`bisaklat in round ${jokers.join(', ')}`);
+            cell.innerHTML = `<span class="bisaklat"><svg aria-hidden="true"><use href="#jokers"/></svg>${jokers.join(',')}</span>`;
+          }
+          cell.setAttribute('aria-label', `${name}, High Alai ${i+1}, ${points} points${game.high===seat ? ', high alai' : ''}. ${rounds.join('; ')}`);
         }
         row.insertBefore(cell, row.querySelector('.ink'));
       }
       row.dataset.lines = lines;
       row.style.setProperty('--lines', lines);
     });
+    const drawCount = games.reduce((sum, game) => sum + game.draws.length, 0);
+    $('draws').hidden = !drawCount;
+    $('draws').innerHTML = `<div role="rowheader">Draws: ${drawCount}</div>`;
+    for (let i=first; i<first+columns; i++) {
+      const cell = document.createElement('div');
+      cell.setAttribute('role','cell');
+      cell.textContent = games[i]?.draws.join(', ') ?? '';
+      $('draws').append(cell);
+    }
     $('back').disabled = first === 0;
     $('forward').disabled = first+columns >= games.length;
-    $('range').textContent = games.length===1 ? 'High 1' : `Highs ${first+1}–${Math.min(first+columns,games.length)}`;
+    $('range').textContent = games.length===1 ? 'High Alai 1' : `High Alai ${first+1}–${Math.min(first+columns,games.length)}`;
     $('next').textContent = `Round ${next}`;
-    $('undo').disabled = next===1;
+    $('undo').disabled = next===1 && !book.jokers.length;
     $('last').textContent = next===1 ? 'Last round' : `Round ${next-1}`;
     renderSelection();
     paint();
   }
-  // Chime, then say the winner's name. Both must start from a tap on iPhone.
-  let audio;
-  function celebrate(name) {
+  // Chime, then the "High Alai!" shout with applause. iPhones only allow sound
+  // that starts from a tap, so the audio context is opened here.
+  let audio, shout;
+  const shoutFile = fetch('./high-alai.mp3')
+    .then(response => response.ok ? response.arrayBuffer() : null)
+    .catch(() => null);
+  function celebrate() {
     try {
       audio ||= new (window.AudioContext || window.webkitAudioContext)();
       audio.resume();
@@ -520,13 +617,21 @@
         tone.start(start);
         tone.stop(start+.35);
       });
+      playShout(audio.currentTime + .5).catch(() => {});
     } catch {
       // Scoring must work even without sound.
     }
-    if (window.speechSynthesis) {
-      speechSynthesis.cancel();
-      speechSynthesis.speak(new SpeechSynthesisUtterance(`${name.replace(/\//g, ' and ')}, high!`));
-    }
+  }
+  let playing;
+  async function playShout(start) {
+    shout ||= shoutFile.then(data => data && audio.decodeAudioData(data));
+    const buffer = await shout;
+    if (!buffer) return;
+    playing?.stop();
+    playing = audio.createBufferSource();
+    playing.buffer = buffer;
+    playing.connect(audio.destination);
+    playing.start(Math.max(start, audio.currentTime));
   }
   function update(message, follow = true) {
     const oldHighs = score.highs;
@@ -535,9 +640,9 @@
     persist();
     render();
     const high = score.highs.findIndex((n,i) => n>oldHighs[i]);
-    if (high >= 0) celebrate(book.names[high]);
-    const note = high >= 0 ? ` ${book.names[high]} reached high.` : '';
-    $('announcement').textContent = `${message}${note} High ${score.games.length}, round ${score.next}.`;
+    if (high >= 0) celebrate();
+    const note = high >= 0 ? ` ${book.names[high]} high alai!` : '';
+    $('announcement').textContent = `${message}${note} High Alai ${score.games.length}, round ${score.next}.`;
   }
   function resize() {
     const slot = seatRows[0].querySelector('.player').getBoundingClientRect().width;
@@ -570,6 +675,14 @@
   }
   $('win').onclick = () => award(false);
   $('bunot').onclick = () => award(true);
+  $('bisaklat').onclick = () => {
+    if (bisaklat(book, selection)) update(`${book.names[selection.seat]}, bisaklat. No points.`);
+  };
+  $('draw').onclick = () => {
+    draw(book);
+    selection = lastSelection(book);
+    update('Draw. No points.');
+  };
   $('cancel-edit').onclick = () => $('rename').close();
   $('extra').onclick = () => {
     if (bonus(book, selection)) update(`One point added to round ${book.rounds.length}.`);
@@ -577,7 +690,7 @@
   $('undo').onclick = () => {
     undo(book);
     selection = lastSelection(book);
-    update('Last score undone.');
+    update('Last entry undone.');
   };
   $('back').onclick = () => { first -= columns; render() };
   $('forward').onclick = () => { first += columns; render() };
